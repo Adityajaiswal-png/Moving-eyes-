@@ -1,0 +1,149 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Animated ASCII Eyes</title>
+<style>
+* { box-sizing:border-box; }
+body {
+  margin:0;
+  min-height:100vh;
+  background:#050510;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  overflow:hidden;
+}
+main {
+  width:100%;
+  padding:8px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+}
+canvas {
+  width:100%;
+  height:auto;
+  display:block;
+  image-rendering:pixelated;
+}
+</style>
+</head>
+<body>
+<main>
+<canvas id="art"></canvas>
+</main>
+
+<img id="photo" src="eyes.jpg" hidden>
+
+<script>
+const img = document.getElementById("photo");
+const canvas = document.getElementById("art");
+const ctx = canvas.getContext("2d");
+
+const cols = 140;
+const rows = 24;
+const cw = 8;
+const ch = 16;
+
+canvas.width = cols * cw;
+canvas.height = rows * ch;
+
+const temp = document.createElement("canvas");
+temp.width = cols;
+temp.height = rows;
+const tctx = temp.getContext("2d");
+
+const chars = " .,:-~=+*#%@";
+let pixels = null;
+let start = 0;
+
+function prepare() {
+  if (!img.naturalWidth) return;
+
+  tctx.drawImage(img, 0, 0, cols, rows);
+  pixels = tctx.getImageData(0, 0, cols, rows).data;
+  start = performance.now();
+  requestAnimationFrame(draw);
+}
+
+function draw(now) {
+  if (!pixels) return;
+
+  const time = (now - start) / 1000;
+
+  ctx.fillStyle = "#050510";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.font = "13px monospace";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+
+  // Animated blink-like effect
+  const blinkCycle = time % 4.2;
+  let blink = 0;
+
+  if (blinkCycle > 3.45 && blinkCycle < 3.72) {
+    blink = Math.sin(
+      (blinkCycle - 3.45) / 0.27 * Math.PI
+    );
+  }
+
+  for (let y = 0; y < rows; y++) {
+    for (let x = 0; x < cols; x++) {
+
+      const wave = Math.sin(time * 2.3 + x * 0.13 + y * 0.2);
+      const shift = Math.round(wave * 1.1);
+
+      const sx = Math.max(0, Math.min(cols - 1, x + shift));
+      const i = (y * cols + sx) * 4;
+
+      const r = pixels[i];
+      const g = pixels[i + 1];
+      const b = pixels[i + 2];
+
+      let brightness = (r + g + b) / 3;
+
+      brightness += wave * 27;
+      brightness += Math.sin(time * 4 + x * .3) * 9;
+
+      // Simulated blink across the image
+      const blinkBand = Math.max(
+        0,
+        1 - Math.abs(y - rows / 2) / (rows * .38)
+      );
+
+      brightness *= 1 - blink * blinkBand * .8;
+
+      brightness = Math.max(0, Math.min(255, brightness));
+
+      const index = Math.floor(
+        brightness / 256 * chars.length
+      );
+
+      const char = chars[
+        Math.min(chars.length - 1, index)
+      ];
+
+      if (brightness < 45) ctx.fillStyle = "#493d52";
+      else if (brightness < 100) ctx.fillStyle = "#8b756f";
+      else if (brightness < 170) ctx.fillStyle = "#c0aaa0";
+      else ctx.fillStyle = "#eee0d5";
+
+      ctx.fillText(
+        char,
+        x * cw + cw / 2,
+        y * ch + ch / 2
+      );
+    }
+  }
+
+  requestAnimationFrame(draw);
+}
+
+img.onload = prepare;
+if (img.complete && img.naturalWidth) prepare();
+</script>
+</body>
+</html>
